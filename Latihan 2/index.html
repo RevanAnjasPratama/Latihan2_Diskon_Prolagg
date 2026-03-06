@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Forest POS</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Poppins:wght@600&display=swap" rel="stylesheet">
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+}
+
+:root{
+--bg:#f6fdf8;
+--card:#ffffff;
+--primary:#16a34a;
+--primary-hover:#15803d;
+--text:#1f2937;
+--border:#dcfce7;
+--soft:#ecfdf5;
+}
+
+body{
+font-family:'Inter',sans-serif;
+background:var(--bg);
+padding:60px;
+}
+
+.container{
+max-width:1200px;
+margin:auto;
+}
+
+.title{
+font-family:'Poppins',sans-serif;
+font-size:32px;
+margin-bottom:35px;
+color:var(--text);
+}
+
+/* GRID */
+
+.grid{
+display:grid;
+grid-template-columns:2fr 1fr;
+gap:28px;
+}
+
+/* CARD */
+
+.card{
+background:var(--card);
+padding:32px;
+border-radius:16px;
+box-shadow:0 12px 35px rgba(0,0,0,0.06);
+}
+
+/* INPUT */
+
+.inputs{
+display:grid;
+grid-template-columns:2fr 1fr 1fr auto;
+gap:14px;
+margin-bottom:20px;
+}
+
+input{
+padding:12px;
+border-radius:10px;
+border:1px solid var(--border);
+font-size:15px;
+}
+
+/* BUTTON */
+
+button{
+padding:12px 16px;
+border:none;
+border-radius:10px;
+background:var(--primary);
+color:white;
+cursor:pointer;
+font-size:14px;
+}
+
+button:hover{
+background:var(--primary-hover);
+}
+
+/* TABLE */
+
+table{
+width:100%;
+border-collapse:collapse;
+margin-top:15px;
+}
+
+th{
+text-align:left;
+font-size:13px;
+padding-bottom:10px;
+border-bottom:1px solid var(--border);
+}
+
+td{
+padding:12px 0;
+font-size:14px;
+border-bottom:1px solid #f0f0f0;
+}
+
+/* TOTAL */
+
+.total{
+margin-top:18px;
+font-weight:600;
+display:flex;
+justify-content:space-between;
+font-size:16px;
+}
+
+.pay{
+margin-top:18px;
+width:100%;
+padding:14px;
+font-size:15px;
+}
+
+/* HISTORY */
+
+.history{
+max-height:420px;
+overflow:auto;
+margin-top:15px;
+}
+
+.history-item{
+background:var(--soft);
+padding:14px;
+border-radius:10px;
+margin-bottom:12px;
+font-size:13px;
+}
+
+/* MODAL */
+
+.modal{
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:rgba(0,0,0,0.4);
+display:flex;
+justify-content:center;
+align-items:center;
+opacity:0;
+pointer-events:none;
+transition:0.3s;
+}
+
+.modal.show{
+opacity:1;
+pointer-events:auto;
+}
+
+.modal-box{
+background:white;
+padding:35px;
+border-radius:14px;
+text-align:center;
+width:320px;
+animation:pop 0.3s ease;
+}
+
+@keyframes pop{
+from{transform:scale(0.8);opacity:0;}
+to{transform:scale(1);opacity:1;}
+}
+
+.receipt p{
+font-size:13px;
+color:#6b7280;
+margin-top:10px;
+}
+
+.receipt h1{
+color:var(--primary);
+margin-top:8px;
+}
+
+/* CONFETTI */
+
+.confetti{
+position:fixed;
+top:-10px;
+width:8px;
+height:8px;
+animation:fall linear forwards;
+}
+
+@keyframes fall{
+to{
+transform:translateY(110vh) rotate(720deg);
+}
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="title">🌿 Forest POS Kasir</div>
+
+<div class="grid">
+
+<!-- KASIR -->
+
+<div class="card">
+
+<h3>Input Barang</h3>
+
+<div class="inputs">
+
+<input id="nama" placeholder="Nama barang">
+<input id="harga" placeholder="Harga">
+<input id="qty" type="number" placeholder="Qty">
+
+<button onclick="tambah()">Tambah</button>
+
+</div>
+
+<table>
+
+<thead>
+<tr>
+<th>Barang</th>
+<th>Qty</th>
+<th>Harga</th>
+<th>Total</th>
+</tr>
+</thead>
+
+<tbody id="cart"></tbody>
+
+</table>
+
+<div class="total">
+<span>Total Belanja</span>
+<span id="total">Rp0</span>
+</div>
+
+<button class="pay" onclick="bayar()">Bayar</button>
+
+</div>
+
+<!-- HISTORY -->
+
+<div class="card">
+
+<h3>History Transaksi</h3>
+
+<div class="history" id="history"></div>
+
+</div>
+
+</div>
+</div>
+
+<!-- MODAL -->
+
+<div class="modal" id="modal">
+
+<div class="modal-box">
+
+<h2>Pembayaran Berhasil</h2>
+
+<div class="receipt">
+
+<p>Total</p>
+<h3 id="mTotal"></h3>
+
+<p>Diskon</p>
+<h3 id="mDiskon"></h3>
+
+<p>Bayar</p>
+<h1 id="mBayar"></h1>
+
+</div>
+
+<button style="margin-top:20px;" onclick="resetTransaksi()">Transaksi Baru</button>
+
+</div>
+
+</div>
+
+<script>
+
+let cart=[]
+let history=[]
+
+const hargaInput=document.getElementById("harga")
+
+/* FORMAT RIBUAN SAAT KETIK */
+
+hargaInput.addEventListener("input",function(){
+
+let angka=this.value.replace(/\D/g,"")
+
+this.value=formatRibuan(angka)
+
+})
+
+function formatRibuan(angka){
+return angka.replace(/\B(?=(\d{3})+(?!\d))/g,".")
+}
+
+function rupiah(n){
+return "Rp"+n.toLocaleString("id-ID")
+}
+
+function tambah(){
+
+let nama=document.getElementById("nama").value
+let harga=parseInt(document.getElementById("harga").value.replace(/\./g,""))
+let qty=parseInt(document.getElementById("qty").value)
+
+if(!nama||!harga||!qty){
+alert("Isi data barang dulu")
+return
+}
+
+let total=harga*qty
+
+cart.push({nama,harga,qty,total})
+
+render()
+
+document.getElementById("nama").value=""
+document.getElementById("harga").value=""
+document.getElementById("qty").value=""
+
+}
+
+function render(){
+
+let tbody=document.getElementById("cart")
+
+tbody.innerHTML=""
+
+let total=0
+
+cart.forEach(item=>{
+
+tbody.innerHTML+=`
+<tr>
+<td>${item.nama}</td>
+<td>${item.qty}</td>
+<td>${rupiah(item.harga)}</td>
+<td>${rupiah(item.total)}</td>
+</tr>
+`
+
+total+=item.total
+
+})
+
+document.getElementById("total").innerText=rupiah(total)
+
+}
+
+function bayar(){
+
+if(cart.length===0){
+alert("Belum ada barang")
+return
+}
+
+let total=cart.reduce((a,b)=>a+b.total,0)
+
+let diskon=0
+
+if(total>=100000){
+diskon=total*0.10
+}
+
+let bayar=total-diskon
+
+document.getElementById("mTotal").innerText=rupiah(total)
+document.getElementById("mDiskon").innerText=rupiah(diskon)
+document.getElementById("mBayar").innerText=rupiah(bayar)
+
+document.getElementById("modal").classList.add("show")
+
+history.unshift({
+total,
+diskon,
+bayar,
+time:new Date().toLocaleTimeString()
+})
+
+renderHistory()
+
+confetti()
+
+}
+
+function renderHistory(){
+
+let h=document.getElementById("history")
+
+h.innerHTML=""
+
+history.forEach(t=>{
+
+h.innerHTML+=`
+<div class="history-item">
+${t.time}<br>
+Total: ${rupiah(t.total)}<br>
+Diskon: ${rupiah(t.diskon)}<br>
+Bayar: <b>${rupiah(t.bayar)}</b>
+</div>
+`
+
+})
+
+}
+
+function resetTransaksi(){
+
+document.getElementById("modal").classList.remove("show")
+
+cart=[]
+
+render()
+
+}
+
+function confetti(){
+
+const colors=["#16a34a","#22c55e","#4ade80","#86efac"]
+
+for(let i=0;i<120;i++){
+
+let c=document.createElement("div")
+
+c.className="confetti"
+
+c.style.left=Math.random()*window.innerWidth+"px"
+c.style.backgroundColor=colors[Math.floor(Math.random()*colors.length)]
+c.style.animationDuration=Math.random()*3+2+"s"
+
+document.body.appendChild(c)
+
+setTimeout(()=>c.remove(),4000)
+
+}
+
+}
+
+</script>
+
+</body>
+</html>
